@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+
+{% block title %}Mission Planning - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-crosshairs"></i> Mission Planning</h1>
+    <p>Create and manage military operations</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-plus me-2"></i>Create New Mission
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_missions') }}">
+                    <input type="hidden" name="action" value="create">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Mission Name</label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="e.g., Operation Eagle" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="objective" class="form-label">Objective</label>
+                        <textarea class="form-control" id="objective" name="objective" rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="planning">Planning</option>
+                                <option value="active">Active</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <label for="priority" class="form-label">Priority</label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date">
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Assign Soldiers</label>
+                        <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 10px;">
+                            {% for soldier in soldiers %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="assigned_soldiers" value="{{ soldier.id }}" id="soldier{{ soldier.id }}">
+                                <label class="form-check-label" for="soldier{{ soldier.id }}">
+                                    {{ soldier.rank }} {{ soldier.full_name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                            {% if not soldiers %}
+                            <p class="text-muted mb-0 small">No soldiers available</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-plus me-2"></i>Create Mission
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-search me-2"></i>Search & Filter Missions
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('admin_missions') }}" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Search by name or objective..." value="{{ search_term or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter_status" class="form-label">Status</label>
+                        <select class="form-select" id="filter_status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="planning" {{ 'selected' if filter_status == 'planning' }}>Planning</option>
+                            <option value="active" {{ 'selected' if filter_status == 'active' }}>Active</option>
+                            <option value="completed" {{ 'selected' if filter_status == 'completed' }}>Completed</option>
+                            <option value="cancelled" {{ 'selected' if filter_status == 'cancelled' }}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter_priority" class="form-label">Priority</label>
+                        <select class="form-select" id="filter_priority" name="priority">
+                            <option value="">All Priorities</option>
+                            <option value="low" {{ 'selected' if filter_priority == 'low' }}>Low</option>
+                            <option value="medium" {{ 'selected' if filter_priority == 'medium' }}>Medium</option>
+                            <option value="high" {{ 'selected' if filter_priority == 'high' }}>High</option>
+                            <option value="critical" {{ 'selected' if filter_priority == 'critical' }}>Critical</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </form>
+                {% if search_term or filter_status or filter_priority %}
+                <div class="mt-3">
+                    <a href="{{ url_for('admin_missions') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Clear Filters
+                    </a>
+                    <span class="ms-2 text-muted">{{ missions|length }} result(s) found</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>Active Missions</span>
+                <span class="badge bg-light text-dark">{{ missions|length }} missions</span>
+            </div>
+            <div class="card-body">
+                {% if missions %}
+                <div class="row g-3">
+                    {% for mission in missions %}
+                    <div class="col-md-6">
+                        <div class="card h-100" style="border-left: 4px solid {% if mission.priority == 'critical' %}#e74c3c{% elif mission.priority == 'high' %}#e67e22{% elif mission.priority == 'medium' %}#3498db{% else %}#27ae60{% endif %};">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0">{{ mission.name }}</h5>
+                                    <span class="badge {% if mission.status == 'active' %}bg-success{% elif mission.status == 'planning' %}bg-warning{% elif mission.status == 'completed' %}bg-secondary{% else %}bg-danger{% endif %}">
+                                        {{ mission.status|upper }}
+                                    </span>
+                                </div>
+                                <p class="card-text small text-muted">{{ mission.objective[:100] }}{% if mission.objective|length > 100 %}...{% endif %}</p>
+                                
+                                <div class="d-flex gap-2 mb-2">
+                                    <span class="badge bg-secondary priority-{{ mission.priority }}">
+                                        <i class="fas fa-flag me-1"></i>{{ mission.priority|upper }}
+                                    </span>
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-users me-1"></i>{{ mission.assigned_soldiers|length }} assigned
+                                    </span>
+                                </div>
+                                
+                                <small class="text-muted d-block mb-2">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {{ mission.start_date or 'TBD' }} - {{ mission.end_date or 'TBD' }}
+                                </small>
+                                
+                                <div class="btn-group btn-group-sm w-100">
+                                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editMissionModal{{ mission.id }}">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin_missions') }}" class="d-inline">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="mission_id" value="{{ mission.id }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-delete">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-crosshairs fa-3x mb-3"></i>
+                    <p>No missions created yet. Create your first mission!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for mission in missions %}
+<div class="modal fade" id="editMissionModal{{ mission.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Mission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_missions') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="mission_id" value="{{ mission.id }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Mission Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ mission.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Objective</label>
+                        <textarea class="form-control" name="objective" rows="3" required>{{ mission.objective }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="planning" {{ 'selected' if mission.status == 'planning' }}>Planning</option>
+                                <option value="active" {{ 'selected' if mission.status == 'active' }}>Active</option>
+                                <option value="completed" {{ 'selected' if mission.status == 'completed' }}>Completed</option>
+                                <option value="cancelled" {{ 'selected' if mission.status == 'cancelled' }}>Cancelled</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" name="priority">
+                                <option value="low" {{ 'selected' if mission.priority == 'low' }}>Low</option>
+                                <option value="medium" {{ 'selected' if mission.priority == 'medium' }}>Medium</option>
+                                <option value="high" {{ 'selected' if mission.priority == 'high' }}>High</option>
+                                <option value="critical" {{ 'selected' if mission.priority == 'critical' }}>Critical</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date" value="{{ mission.start_date }}">
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date" value="{{ mission.end_date }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Assign Soldiers</label>
+                        <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 10px;">
+                            {% for soldier in soldiers %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="assigned_soldiers" value="{{ soldier.id }}" 
+                                       id="edit_soldier{{ mission.id }}_{{ soldier.id }}" {{ 'checked' if soldier.id in mission.assigned_soldiers }}>
+                                <label class="form-check-label" for="edit_soldier{{ mission.id }}_{{ soldier.id }}">
+                                    {{ soldier.rank }} {{ soldier.full_name }} - {{ soldier.unit }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

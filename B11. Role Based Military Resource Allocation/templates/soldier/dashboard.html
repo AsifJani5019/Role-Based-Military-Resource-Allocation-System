@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Soldier Dashboard - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tachometer-alt"></i> Soldier Portal</h1>
+    <p>Welcome, {{ current_user.rank }} {{ current_user.full_name }} | {{ current_user.unit }}</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon blue me-3">
+                    <i class="fas fa-boxes"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.assigned_resources }}</div>
+                    <div class="stat-label">Assigned Resources</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon orange me-3">
+                    <i class="fas fa-crosshairs"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.active_missions }}</div>
+                    <div class="stat-label">Active Missions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon purple me-3">
+                    <i class="fas fa-tools"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.assigned_equipment }}</div>
+                    <div class="stat-label">Equipment Items</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon green me-3">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.unread_messages }}</div>
+                    <div class="stat-label">Unread Messages</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-crosshairs me-2"></i>My Missions</span>
+                <a href="{{ url_for('soldier_missions') }}" class="btn btn-sm btn-light">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_missions %}
+                    {% for mission in recent_missions %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <strong>{{ mission.name }}</strong>
+                            <br><small class="text-muted">{{ mission.objective[:50] }}...</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if mission.status == 'active' %}bg-success{% elif mission.status == 'planning' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                {{ mission.status|upper }}
+                            </span>
+                            <br><small class="text-muted priority-{{ mission.priority }}">{{ mission.priority|upper }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-crosshairs fa-2x mb-2"></i>
+                    <p class="mb-0">No missions assigned</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-boxes me-2"></i>My Resources</span>
+                <a href="{{ url_for('soldier_resources') }}" class="btn btn-sm btn-light">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_allocations %}
+                    {% for alloc in recent_allocations %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <strong>{{ alloc.resource_name }}</strong>
+                            <br><small class="text-muted">Qty: {{ alloc.quantity }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success">{{ alloc.status|upper }}</span>
+                            <br><small class="text-muted">{{ alloc.created_at[:10] }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-box-open fa-2x mb-2"></i>
+                    <p class="mb-0">No resources allocated</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-bolt me-2"></i>Quick Actions
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('soldier_resources') }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-boxes me-2"></i>View My Resources
+                </a>
+                <a href="{{ url_for('soldier_missions') }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-crosshairs me-2"></i>View Mission Details
+                </a>
+                <a href="{{ url_for('soldier_communication') }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-envelope me-2"></i>Secure Communications
+                </a>
+                <a href="{{ url_for('documents') }}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-file-alt me-2"></i>Access Documents
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-id-card me-2"></i>My Profile
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Full Name</small>
+                        <strong>{{ current_user.full_name }}</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Rank</small>
+                        <strong>{{ current_user.rank }}</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Unit</small>
+                        <strong>{{ current_user.unit }}</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Service Number</small>
+                        <code>{{ current_user.service_number }}</code>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Security Clearance</small>
+                        <span class="badge badge-clearance-{{ current_user.clearance_level }}">
+                            {{ current_user.clearance_level|upper|replace('_', ' ') }}
+                        </span>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Email</small>
+                        <strong>{{ current_user.email }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

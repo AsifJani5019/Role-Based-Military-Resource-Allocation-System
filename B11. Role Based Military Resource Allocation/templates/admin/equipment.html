@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+
+{% block title %}Equipment Inventory - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tools"></i> Equipment Inventory</h1>
+    <p>Manage military equipment and assignments</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-plus me-2"></i>Add Equipment
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_equipment') }}">
+                    <input type="hidden" name="action" value="create">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Equipment Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="equipment_type" class="form-label">Type</label>
+                        <select class="form-select" id="equipment_type" name="equipment_type" required>
+                            <option value="">Select Type</option>
+                            <option value="Weapon">Weapon</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Communication">Communication Device</option>
+                            <option value="Protection">Protective Gear</option>
+                            <option value="Optics">Optics</option>
+                            <option value="Medical">Medical Equipment</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="serial_number" class="form-label">Serial Number</label>
+                        <input type="text" class="form-control" id="serial_number" name="serial_number" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="available">Available</option>
+                                <option value="assigned">Assigned</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="decommissioned">Decommissioned</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <label for="condition" class="form-label">Condition</label>
+                            <select class="form-select" id="condition" name="condition">
+                                <option value="excellent">Excellent</option>
+                                <option value="good">Good</option>
+                                <option value="fair">Fair</option>
+                                <option value="poor">Poor</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" class="form-control" id="location" name="location" placeholder="e.g., Armory A">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="assigned_to" class="form-label">Assign To (Optional)</label>
+                        <select class="form-select" id="assigned_to" name="assigned_to">
+                            <option value="">Unassigned</option>
+                            {% for soldier in soldiers %}
+                            <option value="{{ soldier.id }}">{{ soldier.rank }} {{ soldier.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-plus me-2"></i>Add Equipment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-search me-2"></i>Search & Filter Equipment
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('admin_equipment') }}" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Name, serial, location..." value="{{ search_term or '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filter_type" class="form-label">Type</label>
+                        <select class="form-select" id="filter_type" name="type">
+                            <option value="">All Types</option>
+                            <option value="Weapon" {{ 'selected' if filter_type == 'Weapon' }}>Weapon</option>
+                            <option value="Vehicle" {{ 'selected' if filter_type == 'Vehicle' }}>Vehicle</option>
+                            <option value="Communication" {{ 'selected' if filter_type == 'Communication' }}>Communication</option>
+                            <option value="Protection" {{ 'selected' if filter_type == 'Protection' }}>Protection</option>
+                            <option value="Optics" {{ 'selected' if filter_type == 'Optics' }}>Optics</option>
+                            <option value="Medical" {{ 'selected' if filter_type == 'Medical' }}>Medical</option>
+                            <option value="Other" {{ 'selected' if filter_type == 'Other' }}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filter_status" class="form-label">Status</label>
+                        <select class="form-select" id="filter_status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="available" {{ 'selected' if filter_status == 'available' }}>Available</option>
+                            <option value="assigned" {{ 'selected' if filter_status == 'assigned' }}>Assigned</option>
+                            <option value="maintenance" {{ 'selected' if filter_status == 'maintenance' }}>Maintenance</option>
+                            <option value="decommissioned" {{ 'selected' if filter_status == 'decommissioned' }}>Decommissioned</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filter_condition" class="form-label">Condition</label>
+                        <select class="form-select" id="filter_condition" name="condition">
+                            <option value="">All Conditions</option>
+                            <option value="excellent" {{ 'selected' if filter_condition == 'excellent' }}>Excellent</option>
+                            <option value="good" {{ 'selected' if filter_condition == 'good' }}>Good</option>
+                            <option value="fair" {{ 'selected' if filter_condition == 'fair' }}>Fair</option>
+                            <option value="poor" {{ 'selected' if filter_condition == 'poor' }}>Poor</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </form>
+                {% if search_term or filter_type or filter_status or filter_condition %}
+                <div class="mt-3">
+                    <a href="{{ url_for('admin_equipment') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Clear Filters
+                    </a>
+                    <span class="ms-2 text-muted">{{ equipment|length }} result(s) found</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>Equipment Registry</span>
+                <span class="badge bg-light text-dark">{{ equipment|length }} items</span>
+            </div>
+            <div class="card-body p-0">
+                {% if equipment %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Equipment</th>
+                                <th>Type</th>
+                                <th>Serial #</th>
+                                <th>Status</th>
+                                <th>Condition</th>
+                                <th>Assigned To</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in equipment %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.name }}</strong>
+                                    {% if item.location %}
+                                    <br><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>{{ item.location }}</small>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-secondary">{{ item.equipment_type }}</span></td>
+                                <td><code>{{ item.serial_number }}</code></td>
+                                <td>
+                                    {% if item.status == 'available' %}
+                                    <span class="badge bg-success">Available</span>
+                                    {% elif item.status == 'assigned' %}
+                                    <span class="badge bg-info">Assigned</span>
+                                    {% elif item.status == 'maintenance' %}
+                                    <span class="badge bg-warning">Maintenance</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Decommissioned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.condition == 'excellent' %}
+                                    <span class="text-success"><i class="fas fa-star"></i> Excellent</span>
+                                    {% elif item.condition == 'good' %}
+                                    <span class="text-primary"><i class="fas fa-check"></i> Good</span>
+                                    {% elif item.condition == 'fair' %}
+                                    <span class="text-warning"><i class="fas fa-minus"></i> Fair</span>
+                                    {% else %}
+                                    <span class="text-danger"><i class="fas fa-exclamation"></i> Poor</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% set assigned_soldier = soldiers|selectattr('id', 'equalto', item.assigned_to)|first %}
+                                    {% if assigned_soldier %}
+                                    {{ assigned_soldier.full_name }}
+                                    {% else %}
+                                    <span class="text-muted">Unassigned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editEquipModal{{ item.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin_equipment') }}" class="d-inline">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="equipment_id" value="{{ item.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger btn-delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-toolbox fa-3x mb-3"></i>
+                    <p>No equipment registered yet. Add your first equipment item!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for item in equipment %}
+<div class="modal fade" id="editEquipModal{{ item.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Equipment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_equipment') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="equipment_id" value="{{ item.id }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Equipment Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ item.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        <select class="form-select" name="equipment_type" required>
+                            <option value="Weapon" {{ 'selected' if item.equipment_type == 'Weapon' }}>Weapon</option>
+                            <option value="Vehicle" {{ 'selected' if item.equipment_type == 'Vehicle' }}>Vehicle</option>
+                            <option value="Communication" {{ 'selected' if item.equipment_type == 'Communication' }}>Communication Device</option>
+                            <option value="Protection" {{ 'selected' if item.equipment_type == 'Protection' }}>Protective Gear</option>
+                            <option value="Optics" {{ 'selected' if item.equipment_type == 'Optics' }}>Optics</option>
+                            <option value="Medical" {{ 'selected' if item.equipment_type == 'Medical' }}>Medical Equipment</option>
+                            <option value="Other" {{ 'selected' if item.equipment_type == 'Other' }}>Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Serial Number</label>
+                        <input type="text" class="form-control" name="serial_number" value="{{ item.serial_number }}" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="available" {{ 'selected' if item.status == 'available' }}>Available</option>
+                                <option value="assigned" {{ 'selected' if item.status == 'assigned' }}>Assigned</option>
+                                <option value="maintenance" {{ 'selected' if item.status == 'maintenance' }}>Maintenance</option>
+                                <option value="decommissioned" {{ 'selected' if item.status == 'decommissioned' }}>Decommissioned</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Condition</label>
+                            <select class="form-select" name="condition">
+                                <option value="excellent" {{ 'selected' if item.condition == 'excellent' }}>Excellent</option>
+                                <option value="good" {{ 'selected' if item.condition == 'good' }}>Good</option>
+                                <option value="fair" {{ 'selected' if item.condition == 'fair' }}>Fair</option>
+                                <option value="poor" {{ 'selected' if item.condition == 'poor' }}>Poor</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" class="form-control" name="location" value="{{ item.location }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Assign To</label>
+                        <select class="form-select" name="assigned_to">
+                            <option value="">Unassigned</option>
+                            {% for soldier in soldiers %}
+                            <option value="{{ soldier.id }}" {{ 'selected' if item.assigned_to == soldier.id }}>{{ soldier.rank }} {{ soldier.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

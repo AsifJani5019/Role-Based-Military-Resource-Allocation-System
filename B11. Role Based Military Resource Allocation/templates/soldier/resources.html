@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}My Resources - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-boxes"></i> Assigned Resources</h1>
+    <p>View all resources and equipment allocated to you</p>
+</div>
+
+<ul class="nav nav-pills mb-4" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="pill" href="#allocations">
+            <i class="fas fa-box me-2"></i>Resources ({{ allocations|length }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="pill" href="#equipment">
+            <i class="fas fa-tools me-2"></i>Equipment ({{ equipment|length }})
+        </a>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="allocations">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-box me-2"></i>Allocated Resources
+            </div>
+            <div class="card-body">
+                {% if allocations %}
+                <div class="row g-3">
+                    {% for alloc in allocations %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100" style="border-left: 4px solid #27ae60;">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0">{{ alloc.resource_name }}</h5>
+                                    <span class="badge bg-success">{{ alloc.status|upper }}</span>
+                                </div>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-cubes me-1"></i>Quantity: <strong>{{ alloc.quantity }}</strong>
+                                </p>
+                                {% if alloc.notes %}
+                                <p class="small text-muted mb-2">{{ alloc.notes }}</p>
+                                {% endif %}
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>Allocated: {{ alloc.created_at[:10] }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-box-open fa-3x mb-3"></i>
+                    <p>No resources have been allocated to you yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="tab-pane fade" id="equipment">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-tools me-2"></i>Assigned Equipment
+            </div>
+            <div class="card-body">
+                {% if equipment %}
+                <div class="row g-3">
+                    {% for item in equipment %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100" style="border-left: 4px solid #3498db;">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0">{{ item.name }}</h5>
+                                    <span class="badge bg-info">{{ item.equipment_type }}</span>
+                                </div>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-barcode me-1"></i>Serial: <code>{{ item.serial_number }}</code>
+                                </p>
+                                <p class="mb-2">
+                                    <span class="badge {% if item.condition == 'excellent' %}bg-success{% elif item.condition == 'good' %}bg-primary{% elif item.condition == 'fair' %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ item.condition|upper }}
+                                    </span>
+                                </p>
+                                {% if item.location %}
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt me-1"></i>{{ item.location }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-toolbox fa-3x mb-3"></i>
+                    <p>No equipment has been assigned to you yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

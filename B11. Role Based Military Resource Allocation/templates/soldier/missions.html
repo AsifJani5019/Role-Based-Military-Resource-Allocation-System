@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Mission Details - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-crosshairs"></i> Mission Details</h1>
+    <p>View your assigned missions and access related documents</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-crosshairs me-2"></i>Assigned Missions
+            </div>
+            <div class="card-body">
+                {% if missions %}
+                <div class="row g-3">
+                    {% for mission in missions %}
+                    <div class="col-md-6">
+                        <div class="card h-100" style="border-left: 4px solid {% if mission.priority == 'critical' %}#e74c3c{% elif mission.priority == 'high' %}#e67e22{% elif mission.priority == 'medium' %}#3498db{% else %}#27ae60{% endif %};">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0">{{ mission.name }}</h5>
+                                    <span class="badge {% if mission.status == 'active' %}bg-success{% elif mission.status == 'planning' %}bg-warning{% elif mission.status == 'completed' %}bg-secondary{% else %}bg-danger{% endif %}">
+                                        {{ mission.status|upper }}
+                                    </span>
+                                </div>
+                                
+                                <p class="card-text mb-3">{{ mission.objective }}</p>
+                                
+                                <div class="d-flex gap-2 mb-3">
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-flag me-1"></i>{{ mission.priority|upper }}
+                                    </span>
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-users me-1"></i>{{ mission.assigned_soldiers|length }} soldiers
+                                    </span>
+                                </div>
+                                
+                                <div class="row text-muted small">
+                                    <div class="col-6">
+                                        <i class="fas fa-play me-1"></i>Start: {{ mission.start_date or 'TBD' }}
+                                    </div>
+                                    <div class="col-6">
+                                        <i class="fas fa-stop me-1"></i>End: {{ mission.end_date or 'TBD' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-crosshairs fa-3x mb-3"></i>
+                    <p>You have not been assigned to any missions yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-file-alt me-2"></i>Accessible Documents
+            </div>
+            <div class="card-body">
+                {% if documents %}
+                    {% for doc in documents[:10] %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <i class="fas fa-file-alt me-2 text-primary"></i>
+                            <strong>{{ doc.original_filename }}</strong>
+                            <br>
+                            <small class="text-muted">
+                                <span class="encrypted-badge"><i class="fas fa-lock me-1"></i>ENCRYPTED</span>
+                                {{ (doc.file_size / 1024)|round(1) }} KB
+                            </small>
+                        </div>
+                        <a href="{{ url_for('download_document', doc_id=doc.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if documents|length > 10 %}
+                    <a href="{{ url_for('documents') }}" class="btn btn-outline-primary w-100">
+                        View All {{ documents|length }} Documents
+                    </a>
+                    {% endif %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-file-alt fa-2x mb-2"></i>
+                    <p class="mb-0">No documents available for your clearance level</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-key me-2"></i>Your Clearance
+            </div>
+            <div class="card-body text-center">
+                <span class="badge badge-clearance-{{ current_user.clearance_level }} fs-5 px-4 py-2">
+                    {{ current_user.clearance_level|upper|replace('_', ' ') }}
+                </span>
+                <p class="text-muted mt-3 mb-0 small">
+                    You can access documents up to your clearance level. Contact your administrator for clearance upgrades.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

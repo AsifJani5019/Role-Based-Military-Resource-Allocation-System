@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Version History - {{ document.original_filename }} - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-history"></i> Version History</h1>
+    <p>{{ document.original_filename }}</p>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('documents') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to Documents
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-file-alt me-2"></i>Document Info
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Filename:</strong>
+                    <p class="mb-0 text-muted">{{ document.original_filename }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>Clearance Required:</strong>
+                    <p class="mb-0">
+                        <span class="badge badge-clearance-{{ document.clearance_required }}">
+                            {{ document.clearance_required|upper|replace('_', ' ') }}
+                        </span>
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <strong>Description:</strong>
+                    <p class="mb-0 text-muted">{{ document.description or 'No description provided' }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>Current Version:</strong>
+                    <p class="mb-0"><span class="badge bg-primary">v{{ document.current_version|default(1) }}</span></p>
+                </div>
+                <div class="mb-3">
+                    <strong>Current Size:</strong>
+                    <p class="mb-0 text-muted">{{ (document.file_size / 1024)|round(1) }} KB</p>
+                </div>
+                <div>
+                    <strong>Original Upload:</strong>
+                    <p class="mb-0 text-muted">{{ document.created_at[:10] }}</p>
+                </div>
+                <hr>
+                <a href="{{ url_for('download_document', doc_id=document.id) }}" class="btn btn-primary w-100">
+                    <i class="fas fa-download me-2"></i>Download Latest
+                </a>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-upload me-2"></i>Upload New Version
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('upload_document_version', doc_id=document.id) }}" enctype="multipart/form-data">
+                    <div class="file-upload-zone mb-3" onclick="document.getElementById('document').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p class="mb-1">Click to select file</p>
+                        <small class="text-muted file-feedback">Max 16MB</small>
+                        <input type="file" class="d-none" id="document" name="document" required 
+                               onchange="document.querySelector('.file-feedback').textContent = this.files[0] ? this.files[0].name : 'Max 16MB'">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="changes_description" class="form-label">Change Notes</label>
+                        <textarea class="form-control" id="changes_description" name="changes_description" rows="3" 
+                                  placeholder="Describe what changed in this version..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-plus me-2"></i>Upload as Version {{ document.current_version|default(1) + 1 }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-code-branch me-2"></i>Revision History</span>
+                <span class="badge bg-light text-dark">{{ document.current_version|default(1) }} version(s)</span>
+            </div>
+            <div class="card-body">
+                <div class="version-timeline">
+                    <div class="version-item current mb-4 p-3 border rounded bg-light">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-primary me-2">v{{ document.current_version|default(1) }}</span>
+                                <span class="badge bg-success">Current</span>
+                                {% if versions|length == 0 %}
+                                <span class="badge bg-info">Original</span>
+                                {% endif %}
+                                <h6 class="mt-2 mb-1">{{ document.original_filename }}</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-hdd me-1"></i>{{ (document.file_size / 1024)|round(1) }} KB
+                                </small>
+                                {% if document.version_notes %}
+                                <p class="mt-2 mb-0 small text-muted">
+                                    <i class="fas fa-comment me-1"></i>{{ document.version_notes }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <a href="{{ url_for('download_document', doc_id=document.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if versions|length == 0 %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-info-circle me-1"></i>This is the original version. Upload a new version to see revision history.
+                    </div>
+                    {% else %}
+                    <h6 class="text-muted mb-3"><i class="fas fa-archive me-1"></i> Previous Versions</h6>
+                    {% for version in versions %}
+                    <div class="version-item mb-3 p-3 border rounded">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-secondary me-2">v{{ version.version_number }}</span>
+                                {% if version.version_number == 1 %}
+                                <span class="badge bg-info">Original</span>
+                                {% endif %}
+                                <h6 class="mt-2 mb-1">
+                                    {% set name_parts = version.filename.split('_', 2) %}
+                                    {{ name_parts[2] if name_parts|length > 2 else version.filename }}
+                                </h6>
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-hdd me-1"></i>{{ (version.file_size / 1024)|round(1) }} KB
+                                    <span class="mx-2">|</span>
+                                    <i class="fas fa-calendar me-1"></i>{{ version.created_at[:10] }}
+                                </small>
+                                {% if version.changes_description %}
+                                <p class="mt-2 mb-0 small text-muted">
+                                    <i class="fas fa-comment me-1"></i>{{ version.changes_description }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <a href="{{ url_for('download_document_version', version_id=version.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

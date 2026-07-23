@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Documents - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-alt"></i> Document Repository</h1>
+    <p>Upload and access encrypted documents</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-upload me-2"></i>Upload Document
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('upload_document') }}" enctype="multipart/form-data">
+                    <div class="file-upload-zone mb-3" onclick="document.getElementById('document').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p class="mb-1">Click to select file</p>
+                        <small class="text-muted file-feedback">Max 16MB</small>
+                        <input type="file" class="d-none" id="document" name="document" required 
+                               onchange="document.querySelector('.file-feedback').textContent = this.files[0] ? this.files[0].name : 'Max 16MB'">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="clearance_required" class="form-label">Required Clearance Level</label>
+                        <select class="form-select" id="clearance_required" name="clearance_required">
+                            <option value="unclassified">Unclassified</option>
+                            <option value="confidential">Confidential</option>
+                            <option value="secret">Secret</option>
+                            <option value="top_secret">Top Secret</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-lock me-2"></i>Upload & Encrypt
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-shield-alt me-2"></i>Encryption Info
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <span>Fernet Symmetric Encryption</span>
+                </div>
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <span>AES 128-bit in CBC mode</span>
+                </div>
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <span>HMAC using SHA256</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <span>Secure key storage</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-search me-2"></i>Search & Filter Documents
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('documents') }}" class="row g-3">
+                    <div class="col-md-6">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Search by filename or description..." value="{{ search_term or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="filter_clearance" class="form-label">Clearance Level</label>
+                        <select class="form-select" id="filter_clearance" name="clearance">
+                            <option value="">All Clearance Levels</option>
+                            <option value="unclassified" {{ 'selected' if filter_clearance == 'unclassified' }}>Unclassified</option>
+                            <option value="confidential" {{ 'selected' if filter_clearance == 'confidential' }}>Confidential</option>
+                            <option value="secret" {{ 'selected' if filter_clearance == 'secret' }}>Secret</option>
+                            <option value="top_secret" {{ 'selected' if filter_clearance == 'top_secret' }}>Top Secret</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </form>
+                {% if search_term or filter_clearance %}
+                <div class="mt-3">
+                    <a href="{{ url_for('documents') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Clear Filters
+                    </a>
+                    <span class="ms-2 text-muted">{{ documents|length }} result(s) found</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-folder me-2"></i>Available Documents</span>
+                <span class="badge bg-light text-dark">{{ documents|length }} files</span>
+            </div>
+            <div class="card-body">
+                {% if documents %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Size</th>
+                                <th>Version</th>
+                                <th>Clearance</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in documents %}
+                            <tr>
+                                <td>
+                                    <i class="fas fa-file-alt me-2 text-primary"></i>
+                                    <strong>{{ doc.original_filename }}</strong>
+                                    {% if doc.description %}
+                                    <br><small class="text-muted">{{ doc.description[:50] }}{% if doc.description|length > 50 %}...{% endif %}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ (doc.file_size / 1024)|round(1) }} KB</td>
+                                <td>
+                                    <span class="badge bg-secondary">v{{ doc.current_version|default(1) }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-clearance-{{ doc.clearance_required }}">
+                                        {{ doc.clearance_required|upper|replace('_', ' ') }}
+                                    </span>
+                                </td>
+                                <td><small>{{ doc.created_at[:10] }}</small></td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="{{ url_for('download_document', doc_id=doc.id) }}" class="btn btn-sm btn-primary" title="Download Latest">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        <a href="{{ url_for('document_versions', doc_id=doc.id) }}" class="btn btn-sm btn-outline-secondary" title="Version History">
+                                            <i class="fas fa-history"></i>
+                                        </a>
+                                    </div>
+                                    <span class="encrypted-badge ms-1"><i class="fas fa-lock"></i></span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-folder-open fa-3x mb-3"></i>
+                    <p>No documents available</p>
+                    <p class="small">Upload your first encrypted document</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

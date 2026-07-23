@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}View Message - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-envelope-open"></i> Secure Message</h1>
+    <p>Viewing encrypted message</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-envelope me-2"></i>{{ message.subject }}</span>
+                <span class="encrypted-badge"><i class="fas fa-lock me-1"></i>DECRYPTED</span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4 pb-3 border-bottom">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">From</small>
+                        <strong>{{ message.sender_name }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Date</small>
+                        <strong>{{ message.created_at[:19] }}</strong>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="text-muted mb-2">Message Content</h6>
+                    <div class="p-3 bg-light rounded" style="white-space: pre-wrap;">{{ decrypted_content }}</div>
+                </div>
+                
+                {% if attachment %}
+                <div class="mb-4 p-3 border rounded">
+                    <h6 class="text-muted mb-2"><i class="fas fa-paperclip me-2"></i>Attachment</h6>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-file me-2 text-primary"></i>
+                            <strong>{{ attachment.original_filename }}</strong>
+                            <span class="text-muted ms-2">({{ (attachment.file_size / 1024)|round(1) }} KB)</span>
+                            <span class="encrypted-badge ms-2"><i class="fas fa-lock me-1"></i>ENCRYPTED</span>
+                        </div>
+                        <a href="{{ url_for('download_document', doc_id=attachment.id) }}" class="btn btn-primary">
+                            <i class="fas fa-download me-2"></i>Download
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="d-flex gap-2">
+                    {% if current_user.is_admin() %}
+                    <a href="{{ url_for('admin_communication') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Messages
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('soldier_communication') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Messages
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

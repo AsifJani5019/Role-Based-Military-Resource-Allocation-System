@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Monitoring - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-eye"></i> Access Monitoring Dashboard</h1>
+    <p>Monitor system access and user activity</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon blue me-3">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ logs|length }}</div>
+                    <div class="stat-label">Total Events</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon green me-3">
+                    <i class="fas fa-sign-in-alt"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'login')|list|length }}</div>
+                    <div class="stat-label">Login Events</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon orange me-3">
+                    <i class="fas fa-file-download"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'download')|list|length }}</div>
+                    <div class="stat-label">Downloads</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon red me-3">
+                    <i class="fas fa-ban"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'denied')|list|length }}</div>
+                    <div class="stat-label">Access Denied</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-history me-2"></i>Activity Log</span>
+                <span class="badge bg-light text-dark">{{ logs|length }} events</span>
+            </div>
+            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                {% if logs %}
+                    {% for log in logs %}
+                    <div class="log-item action-{{ log.action }}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ log.username }}</strong>
+                                {% if log.action == 'login' %}
+                                <span class="badge bg-success ms-2">LOGIN</span>
+                                {% elif log.action == 'logout' %}
+                                <span class="badge bg-secondary ms-2">LOGOUT</span>
+                                {% elif log.action == 'create' %}
+                                <span class="badge bg-primary ms-2">CREATE</span>
+                                {% elif log.action == 'update' %}
+                                <span class="badge bg-info ms-2">UPDATE</span>
+                                {% elif log.action == 'delete' %}
+                                <span class="badge bg-danger ms-2">DELETE</span>
+                                {% elif log.action == 'view' %}
+                                <span class="badge bg-warning text-dark ms-2">VIEW</span>
+                                {% elif log.action == 'download' %}
+                                <span class="badge bg-primary ms-2">DOWNLOAD</span>
+                                {% elif log.action == 'upload' %}
+                                <span class="badge bg-success ms-2">UPLOAD</span>
+                                {% elif log.action == 'denied' %}
+                                <span class="badge bg-danger ms-2">DENIED</span>
+                                {% elif log.action == 'send' %}
+                                <span class="badge bg-info ms-2">SEND</span>
+                                {% else %}
+                                <span class="badge bg-secondary ms-2">{{ log.action|upper }}</span>
+                                {% endif %}
+                                <span class="badge bg-light text-dark ms-1">{{ log.resource_type }}</span>
+                            </div>
+                            <small class="text-muted">{{ log.timestamp[:19] }}</small>
+                        </div>
+                        <small class="text-muted">{{ log.details }}</small>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-clipboard-list fa-3x mb-3"></i>
+                    <p>No activity logged yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-users me-2"></i>User Activity Summary
+            </div>
+            <div class="card-body">
+                {% if users %}
+                    {% for user in users %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <strong>{{ user.full_name }}</strong>
+                            <br><small class="text-muted">{{ user.rank }} - {{ user.unit }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {{ 'bg-danger' if user.role == 'admin' else 'bg-success' }}">
+                                {{ user.role|upper }}
+                            </span>
+                            <br>
+                            <small class="text-muted">
+                                {% if user.id in user_activity %}
+                                {{ user_activity[user.id].count }} actions
+                                {% else %}
+                                No activity
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p>No users found</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>Activity Breakdown
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Logins</span>
+                        <span class="fw-bold">{{ logs|selectattr('action', 'equalto', 'login')|list|length }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-success" style="width: {{ (logs|selectattr('action', 'equalto', 'login')|list|length / (logs|length or 1) * 100)|int }}%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Creates</span>
+                        <span class="fw-bold">{{ logs|selectattr('action', 'equalto', 'create')|list|length }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary" style="width: {{ (logs|selectattr('action', 'equalto', 'create')|list|length / (logs|length or 1) * 100)|int }}%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Views</span>
+                        <span class="fw-bold">{{ logs|selectattr('action', 'equalto', 'view')|list|length }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-warning" style="width: {{ (logs|selectattr('action', 'equalto', 'view')|list|length / (logs|length or 1) * 100)|int }}%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Downloads</span>
+                        <span class="fw-bold">{{ logs|selectattr('action', 'equalto', 'download')|list|length }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-info" style="width: {{ (logs|selectattr('action', 'equalto', 'download')|list|length / (logs|length or 1) * 100)|int }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

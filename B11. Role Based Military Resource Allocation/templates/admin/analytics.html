@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics Dashboard - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-bar"></i> Analytics Dashboard</h1>
+    <p>Resource utilization patterns and operational metrics</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon blue me-3">
+                    <i class="fas fa-boxes"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ resource_data.get('total_resources', 0) }}</div>
+                    <div class="stat-label">Total Resources</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon green me-3">
+                    <i class="fas fa-clipboard-check"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ resource_data.get('total_allocations', 0) }}</div>
+                    <div class="stat-label">Active Allocations</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon orange me-3">
+                    <i class="fas fa-crosshairs"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ mission_data.get('total_missions', 0) }}</div>
+                    <div class="stat-label">Total Missions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon purple me-3">
+                    <i class="fas fa-tools"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ equipment_data.get('total_equipment', 0) }}</div>
+                    <div class="stat-label">Equipment Items</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>Resources by Category
+            </div>
+            <div class="card-body">
+                <canvas id="resourceCategoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-chart-doughnut me-2"></i>Resource Status Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="resourceStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-tasks me-2"></i>Mission Status Overview
+            </div>
+            <div class="card-body">
+                <canvas id="missionStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle me-2"></i>Mission Priority Breakdown
+            </div>
+            <div class="card-body">
+                <canvas id="missionPriorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-wrench me-2"></i>Equipment by Type
+            </div>
+            <div class="card-body">
+                <canvas id="equipmentTypeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-heart me-2"></i>Equipment Condition
+            </div>
+            <div class="card-body">
+                <canvas id="equipmentConditionChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-users me-2"></i>Resource Allocation by Soldier
+            </div>
+            <div class="card-body">
+                {% if resource_data.get('allocation_by_soldier', {}) %}
+                <canvas id="allocationBySoldierChart"></canvas>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <p>No allocations recorded yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chartColors = {
+        blue: 'rgba(54, 162, 235, 0.8)',
+        green: 'rgba(75, 192, 192, 0.8)',
+        orange: 'rgba(255, 159, 64, 0.8)',
+        red: 'rgba(255, 99, 132, 0.8)',
+        purple: 'rgba(153, 102, 255, 0.8)',
+        yellow: 'rgba(255, 205, 86, 0.8)',
+        teal: 'rgba(0, 150, 136, 0.8)',
+        navy: 'rgba(37, 59, 128, 0.8)',
+        gray: 'rgba(128, 128, 128, 0.8)'
+    };
+    
+    const colorPalette = [
+        chartColors.blue,
+        chartColors.green,
+        chartColors.orange,
+        chartColors.purple,
+        chartColors.yellow,
+        chartColors.teal,
+        chartColors.navy,
+        chartColors.red
+    ];
+
+    const resourceCategoryData = {{ resource_data.get('category_counts', {}) | tojson }} || {};
+    if (resourceCategoryData && Object.keys(resourceCategoryData).length > 0) {
+        new Chart(document.getElementById('resourceCategoryChart'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(resourceCategoryData),
+                datasets: [{
+                    data: Object.values(resourceCategoryData),
+                    backgroundColor: colorPalette.slice(0, Object.keys(resourceCategoryData).length)
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    const resourceStatusData = {{ resource_data.get('status_counts', {}) | tojson }} || {};
+    new Chart(document.getElementById('resourceStatusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Available', 'Allocated', 'Maintenance', 'Depleted'],
+            datasets: [{
+                data: [
+                    resourceStatusData.available || 0,
+                    resourceStatusData.allocated || 0,
+                    resourceStatusData.maintenance || 0,
+                    resourceStatusData.depleted || 0
+                ],
+                backgroundColor: [chartColors.green, chartColors.blue, chartColors.orange, chartColors.red]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    const missionStatusData = {{ mission_data.get('status_counts', {}) | tojson }} || {};
+    new Chart(document.getElementById('missionStatusChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Planning', 'Active', 'Completed', 'Cancelled'],
+            datasets: [{
+                label: 'Missions',
+                data: [
+                    missionStatusData.planning || 0,
+                    missionStatusData.active || 0,
+                    missionStatusData.completed || 0,
+                    missionStatusData.cancelled || 0
+                ],
+                backgroundColor: [chartColors.blue, chartColors.green, chartColors.teal, chartColors.gray]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    const missionPriorityData = {{ mission_data.get('priority_counts', {}) | tojson }} || {};
+    new Chart(document.getElementById('missionPriorityChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Low', 'Medium', 'High', 'Critical'],
+            datasets: [{
+                data: [
+                    missionPriorityData.low || 0,
+                    missionPriorityData.medium || 0,
+                    missionPriorityData.high || 0,
+                    missionPriorityData.critical || 0
+                ],
+                backgroundColor: [chartColors.teal, chartColors.blue, chartColors.orange, chartColors.red]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    const equipmentTypeData = {{ equipment_data.get('type_counts', {}) | tojson }} || {};
+    if (equipmentTypeData && Object.keys(equipmentTypeData).length > 0) {
+        new Chart(document.getElementById('equipmentTypeChart'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(equipmentTypeData),
+                datasets: [{
+                    data: Object.values(equipmentTypeData),
+                    backgroundColor: colorPalette.slice(0, Object.keys(equipmentTypeData).length)
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    const equipmentConditionData = {{ equipment_data.get('condition_counts', {}) | tojson }} || {};
+    new Chart(document.getElementById('equipmentConditionChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Excellent', 'Good', 'Fair', 'Poor'],
+            datasets: [{
+                label: 'Equipment',
+                data: [
+                    equipmentConditionData.excellent || 0,
+                    equipmentConditionData.good || 0,
+                    equipmentConditionData.fair || 0,
+                    equipmentConditionData.poor || 0
+                ],
+                backgroundColor: [chartColors.green, chartColors.teal, chartColors.orange, chartColors.red]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    const allocationData = {{ resource_data.get('allocation_by_soldier', {}) | tojson }} || {};
+    if (allocationData && Object.keys(allocationData).length > 0) {
+        new Chart(document.getElementById('allocationBySoldierChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(allocationData),
+                datasets: [{
+                    label: 'Resources Allocated',
+                    data: Object.values(allocationData),
+                    backgroundColor: chartColors.blue
+                }]
+            },
+            options: {
+                responsive: true,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

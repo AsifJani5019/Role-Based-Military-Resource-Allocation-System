@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Secure Communications - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-envelope"></i> Secure Communication Portal</h1>
+    <p>Send and receive encrypted messages with personnel</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-paper-plane me-2"></i>Compose Secure Message
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_communication') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="recipient_id" class="form-label">Recipient</label>
+                        <select class="form-select" id="recipient_id" name="recipient_id" required>
+                            <option value="">Select Recipient</option>
+                            {% for user in users %}
+                            {% if user.id != current_user.id %}
+                            <option value="{{ user.id }}">
+                                {{ user.rank }} {{ user.full_name }} 
+                                ({{ 'Admin' if user.role == 'admin' else 'Soldier' }})
+                            </option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="subject" name="subject" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Message</label>
+                        <textarea class="form-control" id="content" name="content" rows="5" required></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="attachment" class="form-label">Attachment (Optional)</label>
+                        <input type="file" class="form-control" id="attachment" name="attachment">
+                        <small class="text-muted">File will be encrypted before transmission</small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-lock me-2"></i>Send Encrypted Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <ul class="nav nav-pills mb-4" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="pill" href="#inbox">
+                    <i class="fas fa-inbox me-2"></i>Inbox ({{ received_messages|length }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#sent">
+                    <i class="fas fa-paper-plane me-2"></i>Sent ({{ sent_messages|length }})
+                </a>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="inbox">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-inbox me-2"></i>Received Messages
+                    </div>
+                    <div class="card-body">
+                        {% if received_messages %}
+                            {% for msg in received_messages|sort(attribute='created_at', reverse=true) %}
+                            <div class="card message-card mb-3 {{ 'unread' if not msg.read }}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">
+                                                {% if not msg.read %}<i class="fas fa-circle text-warning me-1" style="font-size: 8px;"></i>{% endif %}
+                                                {{ msg.subject }}
+                                            </h6>
+                                            <small class="text-muted">From: <strong>{{ msg.sender_name }}</strong></small>
+                                        </div>
+                                        <div class="text-end">
+                                            <small class="text-muted d-block">{{ msg.created_at[:16] }}</small>
+                                            <span class="encrypted-badge"><i class="fas fa-lock me-1"></i>ENCRYPTED</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        {% if msg.has_attachment %}
+                                        <span class="badge bg-secondary me-2"><i class="fas fa-paperclip me-1"></i>Attachment</span>
+                                        {% endif %}
+                                        <a href="{{ url_for('view_message', msg_id=msg.id) }}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye me-1"></i>View
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                            <p>No messages received yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="sent">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-paper-plane me-2"></i>Sent Messages
+                    </div>
+                    <div class="card-body">
+                        {% if sent_messages %}
+                            {% for msg in sent_messages|sort(attribute='created_at', reverse=true) %}
+                            <div class="card message-card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">{{ msg.subject }}</h6>
+                                            <small class="text-muted">
+                                                To: 
+                                                {% set recipient = users|selectattr('id', 'equalto', msg.recipient_id)|first %}
+                                                <strong>{{ recipient.full_name if recipient else 'Unknown' }}</strong>
+                                            </small>
+                                        </div>
+                                        <div class="text-end">
+                                            <small class="text-muted d-block">{{ msg.created_at[:16] }}</small>
+                                            <span class="encrypted-badge"><i class="fas fa-lock me-1"></i>ENCRYPTED</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        {% if msg.has_attachment %}
+                                        <span class="badge bg-secondary me-2"><i class="fas fa-paperclip me-1"></i>Attachment</span>
+                                        {% endif %}
+                                        <a href="{{ url_for('view_message', msg_id=msg.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye me-1"></i>View
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-paper-plane fa-3x mb-3"></i>
+                            <p>No messages sent yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

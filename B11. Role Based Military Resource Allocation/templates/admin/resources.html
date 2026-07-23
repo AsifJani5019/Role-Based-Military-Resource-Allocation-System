@@ -1,0 +1,517 @@
+{% extends 'base.html' %}
+
+{% block title %}Resource Allocation - MRAS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-boxes"></i> Resource Allocation Management</h1>
+    <p>Manage and allocate military resources to personnel</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-plus me-2"></i>Add New Resource
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_resources') }}">
+                    <input type="hidden" name="action" value="create">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Resource Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select Category</option>
+                            <option value="Ammunition">Ammunition</option>
+                            <option value="Weapons">Weapons</option>
+                            <option value="Vehicles">Vehicles</option>
+                            <option value="Medical">Medical Supplies</option>
+                            <option value="Communications">Communications</option>
+                            <option value="Rations">Rations</option>
+                            <option value="Fuel">Fuel</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="quantity" name="quantity" min="0" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="available">Available</option>
+                            <option value="allocated">Allocated</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="depleted">Depleted</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-plus me-2"></i>Add Resource
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-share me-2"></i>Allocate Resource
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_allocate') }}">
+                    <div class="mb-3">
+                        <label for="resource_id" class="form-label">Select Resource</label>
+                        <select class="form-select" id="resource_id" name="resource_id" required>
+                            <option value="">Choose Resource</option>
+                            {% for resource in resources %}
+                            <option value="{{ resource.id }}">{{ resource.name }} ({{ resource.quantity }} available)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="soldier_id" class="form-label">Assign To</label>
+                        <select class="form-select" id="soldier_id" name="soldier_id" required>
+                            <option value="">Choose Soldier</option>
+                            {% for soldier in soldiers %}
+                            <option value="{{ soldier.id }}">{{ soldier.rank }} {{ soldier.full_name }} - {{ soldier.unit }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="alloc_quantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="alloc_quantity" name="quantity" min="1" value="1" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-check me-2"></i>Allocate Resource
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-search me-2"></i>Search & Filter Resources
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('admin_resources') }}" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Search by name or description..." value="{{ search_term or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter_category" class="form-label">Category</label>
+                        <select class="form-select" id="filter_category" name="category">
+                            <option value="">All Categories</option>
+                            <option value="Ammunition" {{ 'selected' if filter_category == 'Ammunition' }}>Ammunition</option>
+                            <option value="Weapons" {{ 'selected' if filter_category == 'Weapons' }}>Weapons</option>
+                            <option value="Vehicles" {{ 'selected' if filter_category == 'Vehicles' }}>Vehicles</option>
+                            <option value="Medical" {{ 'selected' if filter_category == 'Medical' }}>Medical Supplies</option>
+                            <option value="Communications" {{ 'selected' if filter_category == 'Communications' }}>Communications</option>
+                            <option value="Rations" {{ 'selected' if filter_category == 'Rations' }}>Rations</option>
+                            <option value="Fuel" {{ 'selected' if filter_category == 'Fuel' }}>Fuel</option>
+                            <option value="Other" {{ 'selected' if filter_category == 'Other' }}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filter_status" class="form-label">Status</label>
+                        <select class="form-select" id="filter_status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="available" {{ 'selected' if filter_status == 'available' }}>Available</option>
+                            <option value="allocated" {{ 'selected' if filter_status == 'allocated' }}>Allocated</option>
+                            <option value="maintenance" {{ 'selected' if filter_status == 'maintenance' }}>Maintenance</option>
+                            <option value="depleted" {{ 'selected' if filter_status == 'depleted' }}>Depleted</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </form>
+                {% if search_term or filter_category or filter_status %}
+                <div class="mt-3">
+                    <a href="{{ url_for('admin_resources') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Clear Filters
+                    </a>
+                    <span class="ms-2 text-muted">{{ resources|length }} result(s) found</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>Resource Inventory</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-dark me-2">{{ resources|length }} items</span>
+                    <span class="badge bg-primary" id="selectedCount" style="display: none;">0 selected</span>
+                </div>
+            </div>
+            {% if resources %}
+            <div class="card-body border-bottom py-2">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="selectAll">
+                        <label class="form-check-label" for="selectAll">Select All</label>
+                    </div>
+                    <div class="btn-group" id="bulkActions" style="display: none;">
+                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#bulkAllocateModal">
+                            <i class="fas fa-share me-1"></i>Bulk Allocate
+                        </button>
+                        <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#bulkStatusModal">
+                            <i class="fas fa-sync me-1"></i>Update Status
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+                            <i class="fas fa-trash me-1"></i>Delete Selected
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            <div class="card-body p-0">
+                {% if resources %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;"></th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for resource in resources %}
+                            <tr>
+                                <td>
+                                    <input class="form-check-input resource-checkbox" type="checkbox" 
+                                           value="{{ resource.id }}" data-name="{{ resource.name }}"
+                                           data-quantity="{{ resource.quantity }}">
+                                </td>
+                                <td>
+                                    <strong>{{ resource.name }}</strong>
+                                    {% if resource.description %}
+                                    <br><small class="text-muted">{{ resource.description[:50] }}...</small>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-secondary">{{ resource.category }}</span></td>
+                                <td><strong>{{ resource.quantity }}</strong></td>
+                                <td>
+                                    {% if resource.status == 'available' %}
+                                    <span class="badge bg-success">Available</span>
+                                    {% elif resource.status == 'allocated' %}
+                                    <span class="badge bg-info">Allocated</span>
+                                    {% elif resource.status == 'maintenance' %}
+                                    <span class="badge bg-warning">Maintenance</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Depleted</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ resource.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin_resources') }}" class="d-inline">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="resource_id" value="{{ resource.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger btn-delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-box-open fa-3x mb-3"></i>
+                    <p>No resources found. Add your first resource!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for resource in resources %}
+<div class="modal fade" id="editModal{{ resource.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Resource</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_resources') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="resource_id" value="{{ resource.id }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Resource Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ resource.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" name="category" required>
+                            <option value="Ammunition" {{ 'selected' if resource.category == 'Ammunition' }}>Ammunition</option>
+                            <option value="Weapons" {{ 'selected' if resource.category == 'Weapons' }}>Weapons</option>
+                            <option value="Vehicles" {{ 'selected' if resource.category == 'Vehicles' }}>Vehicles</option>
+                            <option value="Medical" {{ 'selected' if resource.category == 'Medical' }}>Medical Supplies</option>
+                            <option value="Communications" {{ 'selected' if resource.category == 'Communications' }}>Communications</option>
+                            <option value="Rations" {{ 'selected' if resource.category == 'Rations' }}>Rations</option>
+                            <option value="Fuel" {{ 'selected' if resource.category == 'Fuel' }}>Fuel</option>
+                            <option value="Other" {{ 'selected' if resource.category == 'Other' }}>Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" class="form-control" name="quantity" value="{{ resource.quantity }}" min="0" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status">
+                            <option value="available" {{ 'selected' if resource.status == 'available' }}>Available</option>
+                            <option value="allocated" {{ 'selected' if resource.status == 'allocated' }}>Allocated</option>
+                            <option value="maintenance" {{ 'selected' if resource.status == 'maintenance' }}>Maintenance</option>
+                            <option value="depleted" {{ 'selected' if resource.status == 'depleted' }}>Depleted</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="3">{{ resource.description }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<div class="modal fade" id="bulkAllocateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-share me-2"></i>Bulk Resource Allocation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_bulk_allocate') }}" id="bulkAllocateForm">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <span id="bulkAllocateCount">0</span> resource(s) selected for allocation
+                    </div>
+                    
+                    <div id="selectedResourcesList" class="mb-3">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulk_soldier_id" class="form-label">Assign To Soldier</label>
+                        <select class="form-select" id="bulk_soldier_id" name="soldier_id" required>
+                            <option value="">Choose Soldier</option>
+                            {% for soldier in soldiers %}
+                            <option value="{{ soldier.id }}">{{ soldier.rank }} {{ soldier.full_name }} - {{ soldier.unit }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulk_quantity" class="form-label">Quantity per Resource</label>
+                        <input type="number" class="form-control" id="bulk_quantity" name="quantity" min="1" value="1" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulk_notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="bulk_notes" name="notes" rows="2" placeholder="Optional notes for this allocation..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check me-1"></i>Allocate Resources
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bulkStatusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-sync me-2"></i>Bulk Status Update</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_bulk_status') }}" id="bulkStatusForm">
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="bulkStatusCount">0</span> resource(s) will be updated
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulk_status" class="form-label">New Status</label>
+                        <select class="form-select" id="bulk_status" name="status" required>
+                            <option value="">Select Status</option>
+                            <option value="available">Available</option>
+                            <option value="allocated">Allocated</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="depleted">Depleted</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-sync me-1"></i>Update Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bulkDeleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Confirm Bulk Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_bulk_delete') }}" id="bulkDeleteForm">
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Warning!</strong> You are about to permanently delete <span id="bulkDeleteCount">0</span> resource(s). This action cannot be undone.
+                    </div>
+                    
+                    <div id="deleteResourcesList" class="mb-3">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Delete Selected
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const resourceCheckboxes = document.querySelectorAll('.resource-checkbox');
+    const bulkActions = document.getElementById('bulkActions');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    function updateUI() {
+        const checked = document.querySelectorAll('.resource-checkbox:checked');
+        const count = checked.length;
+        
+        if (count > 0) {
+            bulkActions.style.display = 'flex';
+            selectedCount.style.display = 'inline';
+            selectedCount.textContent = count + ' selected';
+        } else {
+            bulkActions.style.display = 'none';
+            selectedCount.style.display = 'none';
+        }
+        
+        document.getElementById('bulkAllocateCount').textContent = count;
+        document.getElementById('bulkStatusCount').textContent = count;
+        document.getElementById('bulkDeleteCount').textContent = count;
+        
+        const selectedList = document.getElementById('selectedResourcesList');
+        const deleteList = document.getElementById('deleteResourcesList');
+        let listHtml = '<ul class="list-group list-group-flush">';
+        
+        const bulkAllocateForm = document.getElementById('bulkAllocateForm');
+        const bulkStatusForm = document.getElementById('bulkStatusForm');
+        const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+        
+        bulkAllocateForm.querySelectorAll('input[name="resource_ids"]').forEach(e => e.remove());
+        bulkStatusForm.querySelectorAll('input[name="resource_ids"]').forEach(e => e.remove());
+        bulkDeleteForm.querySelectorAll('input[name="resource_ids"]').forEach(e => e.remove());
+        
+        checked.forEach(function(cb) {
+            listHtml += '<li class="list-group-item py-1">' + cb.dataset.name + ' (' + cb.dataset.quantity + ' units)</li>';
+            
+            const hiddenInput1 = document.createElement('input');
+            hiddenInput1.type = 'hidden';
+            hiddenInput1.name = 'resource_ids';
+            hiddenInput1.value = cb.value;
+            bulkAllocateForm.appendChild(hiddenInput1);
+            
+            const hiddenInput2 = document.createElement('input');
+            hiddenInput2.type = 'hidden';
+            hiddenInput2.name = 'resource_ids';
+            hiddenInput2.value = cb.value;
+            bulkStatusForm.appendChild(hiddenInput2);
+            
+            const hiddenInput3 = document.createElement('input');
+            hiddenInput3.type = 'hidden';
+            hiddenInput3.name = 'resource_ids';
+            hiddenInput3.value = cb.value;
+            bulkDeleteForm.appendChild(hiddenInput3);
+        });
+        
+        listHtml += '</ul>';
+        selectedList.innerHTML = listHtml;
+        deleteList.innerHTML = listHtml;
+        
+        selectAllCheckbox.checked = count === resourceCheckboxes.length && count > 0;
+        selectAllCheckbox.indeterminate = count > 0 && count < resourceCheckboxes.length;
+    }
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            resourceCheckboxes.forEach(function(cb) {
+                cb.checked = selectAllCheckbox.checked;
+            });
+            updateUI();
+        });
+    }
+    
+    resourceCheckboxes.forEach(function(cb) {
+        cb.addEventListener('change', updateUI);
+    });
+});
+</script>
+{% endblock %}
